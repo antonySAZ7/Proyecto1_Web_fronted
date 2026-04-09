@@ -2,7 +2,7 @@ const API = "http://localhost:8080/series";
 
 const lista = document.getElementById("lista");
 const form = document.getElementById("form");
-
+let editandoId = null;
 
 async function cargarSeries() {
     const res = await fetch(API);
@@ -34,7 +34,7 @@ async function cargarSeries() {
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const nueva = {
+    const data = {
         nombre: document.getElementById("nombre").value,
         genero: document.getElementById("genero").value,
         capitulos: parseInt(document.getElementById("capitulos").value) || 0,
@@ -42,53 +42,53 @@ form.addEventListener("submit", async (e) => {
         rating: parseInt(document.getElementById("rating").value) || 0
     };
 
-    await fetch(API, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(nueva)
-    });
+    if (editandoId) {
+        // ✏️ EDITAR
+        await fetch(`${API}/${editandoId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        editandoId = null;
+    } else {
+        // ➕ CREAR
+        await fetch(API, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+    }
 
     form.reset();
     cargarSeries();
 });
 
-async function eliminar(id) {
-    if (!confirm("¿Seguro que quieres eliminar esta serie?")) return;
 
-    await fetch(`${API}/${id}`, {
-        method: "DELETE"
-    });
+function editar(id) {
+    const serie = Array.from(document.querySelectorAll(".card"))
+        .map((card, i) => {
+            return {
+                id: id
+            };
+        });
 
-    cargarSeries();
-}
+    // buscar desde backend otra vez
+    fetch(`${API}/${id}`)
+        .then(res => res.json())
+        .then(s => {
+            document.getElementById("nombre").value = s.nombre;
+            document.getElementById("genero").value = s.genero;
+            document.getElementById("capitulos").value = s.capitulos;
+            document.getElementById("portada").value = s.portada;
+            document.getElementById("rating").value = s.rating;
 
-
-async function editar(id) {
-    const nombre = prompt("Nuevo nombre:");
-    if (!nombre) return;
-
-    const genero = prompt("Nuevo género:");
-    const capitulos = prompt("Capítulos:");
-    const portada = prompt("URL imagen:");
-    const rating = prompt("Rating (1-10):");
-
-    await fetch(`${API}/${id}`, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            nombre,
-            genero,
-            capitulos: parseInt(capitulos) || 0,
-            portada,
-            rating: parseInt(rating) || 0
-        })
-    });
-
-    cargarSeries();
+            editandoId = id;
+        });
 }
 
 
