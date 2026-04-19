@@ -1,4 +1,4 @@
-const API = "http://localhost:8080/series";
+const API = "https://proyecto1-web-backend.onrender.com/series";
 
 const lista = document.getElementById("lista");
 const form = document.getElementById("form");
